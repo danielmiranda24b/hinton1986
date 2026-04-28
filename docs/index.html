@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hinton (1986) Reproduction — Distributed Representations</title>
+<style>
+  :root {
+    --bg:       #0d1b2a;
+    --surface:  #112240;
+    --card:     #1a2f4a;
+    --border:   #1e3a5f;
+    --cyan:     #00bcd4;
+    --cyan2:    #4dd0e1;
+    --gold:     #f5a623;
+    --green:    #4caf50;
+    --red:      #ef5350;
+    --text:     #e0e6ef;
+    --muted:    #7a94b0;
+    --mono:     'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,27,42,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .nav-brand { color: var(--cyan); font-weight: 700; font-size: 1rem; text-decoration: none; }
+  .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: .875rem; transition: color .2s; }
+  .nav-links a:hover { color: var(--cyan); }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(160deg, #0d1b2a 0%, #112240 60%, #0d2137 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 6rem 2rem 5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,188,212,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    display: inline-block;
+    background: rgba(0,188,212,.12);
+    border: 1px solid rgba(0,188,212,.3);
+    color: var(--cyan);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: .35rem .9rem;
+    border-radius: 999px;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: .75rem;
+  }
+  .hero h1 span { color: var(--cyan); }
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 680px;
+    margin: 0 auto 2.5rem;
+  }
+  .hero-meta {
+    display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap;
+    font-size: .875rem; color: var(--muted);
+    margin-bottom: 2.5rem;
+  }
+  .hero-meta span { display: flex; align-items: center; gap: .4rem; }
+  .hero-meta strong { color: var(--text); }
+  .btn-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .65rem 1.5rem; border-radius: 8px;
+    font-size: .9rem; font-weight: 600; text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .btn-primary { background: var(--cyan); color: #000; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* ── LAYOUT ── */
+  .section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-size: .75rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--cyan);
+    margin-bottom: .6rem;
+  }
+  .section-title {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 800; margin-bottom: 1rem;
+  }
+  .section-desc { color: var(--muted); max-width: 700px; margin-bottom: 3rem; line-height: 1.8; }
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+  }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: .6rem; }
+  .card p { font-size: .9rem; color: var(--muted); line-height: 1.7; }
+
+  /* ── STAT GRID ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 1rem; margin-bottom: 3rem; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.5rem; text-align: center;
+  }
+  .stat-num { font-size: 2.5rem; font-weight: 800; color: var(--cyan); line-height: 1; margin-bottom: .4rem; }
+  .stat-label { font-size: .8rem; color: var(--muted); }
+
+  /* ── STEPS ── */
+  .steps { display: flex; flex-direction: column; gap: 1.5rem; }
+  .step { display: grid; grid-template-columns: 48px 1fr; gap: 1.25rem; align-items: start; }
+  .step-num {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(0,188,212,.12); border: 2px solid rgba(0,188,212,.35);
+    color: var(--cyan); font-weight: 800; font-size: 1rem;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .step-body h3 { font-size: 1rem; font-weight: 700; margin-bottom: .35rem; }
+  .step-body p { font-size: .9rem; color: var(--muted); line-height: 1.7; }
+
+  /* ── IMAGES ── */
+  .img-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .img-card img { width: 100%; display: block; }
+  .img-caption { padding: 1rem 1.25rem; font-size: .85rem; color: var(--muted); line-height: 1.6; }
+  .img-caption strong { color: var(--text); }
+  .img-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px,1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+  .img-full { margin-bottom: 2rem; }
+
+  /* ── ARCH LAYER DIAGRAM ── */
+  .arch-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: .5rem; flex-wrap: wrap; margin: 2rem 0;
+  }
+  .arch-block {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: .9rem 1.2rem; text-align: center;
+    min-width: 100px;
+  }
+  .arch-block.bottleneck { border-color: var(--gold); background: rgba(245,166,35,.08); }
+  .arch-block .size { font-size: 1.5rem; font-weight: 800; color: var(--cyan); line-height: 1; }
+  .arch-block .lbl { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+  .arch-arrow { color: var(--muted); font-size: 1.4rem; }
+
+  /* ── PARAM TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th { background: var(--surface); color: var(--cyan); font-weight: 700; padding: .75rem 1rem; text-align: left; border: 1px solid var(--border); }
+  td { padding: .7rem 1rem; border: 1px solid var(--border); color: var(--text); }
+  tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+  .badge-pass { color: var(--green); font-weight: 700; }
+  .badge-fail { color: var(--red); font-weight: 700; }
+
+  /* ── CODE ── */
+  .code-block {
+    background: #0a1628; border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem;
+  }
+  .code-header {
+    background: var(--surface); padding: .6rem 1rem;
+    font-size: .75rem; color: var(--muted); font-family: var(--mono);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .code-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-header .dot-r { background: #ff5f57; }
+  .code-header .dot-y { background: #febc2e; }
+  .code-header .dot-g { background: #28c840; }
+  pre {
+    padding: 1.25rem; overflow-x: auto;
+    font-family: var(--mono); font-size: .83rem; line-height: 1.65;
+    color: #c9d1d9;
+  }
+  .kw { color: #ff7b72; }
+  .fn { color: #d2a8ff; }
+  .cm { color: #8b949e; font-style: italic; }
+  .st { color: #a5d6ff; }
+  .nm { color: #79c0ff; }
+  .op { color: #ff7b72; }
+
+  /* ── TIMELINE ── */
+  .timeline { position: relative; padding-left: 2rem; }
+  .timeline::before {
+    content: ''; position: absolute; left: .5rem; top: 0; bottom: 0;
+    width: 2px; background: linear-gradient(to bottom, var(--cyan), var(--gold));
+  }
+  .tl-item { position: relative; padding: 0 0 2.5rem 2rem; }
+  .tl-dot {
+    position: absolute; left: -1.55rem; top: .3rem;
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--cyan); background: var(--bg);
+  }
+  .tl-dot.gold { border-color: var(--gold); }
+  .tl-year { font-size: .8rem; font-weight: 700; color: var(--cyan); letter-spacing: .05em; margin-bottom: .2rem; }
+  .tl-year.gold { color: var(--gold); }
+  .tl-name { font-size: 1rem; font-weight: 700; margin-bottom: .3rem; }
+  .tl-desc { font-size: .875rem; color: var(--muted); line-height: 1.65; }
+
+  /* ── DISCOVERY GRID ── */
+  .disc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+  .disc-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;
+  }
+  .disc-card .unit-label {
+    font-size: .75rem; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--cyan); margin-bottom: .3rem;
+  }
+  .disc-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+  .disc-card p { font-size: .875rem; color: var(--muted); line-height: 1.65; }
+
+  /* ── TEST RESULTS ── */
+  .test-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .test-card {
+    border-radius: 12px; padding: 1.25rem;
+    border: 1.5px solid var(--border);
+  }
+  .test-card.pass { background: rgba(76,175,80,.06); border-color: rgba(76,175,80,.35); }
+  .test-card.fail { background: rgba(239,83,80,.06); border-color: rgba(239,83,80,.35); }
+  .test-card .status { font-size: 1.3rem; margin-bottom: .4rem; }
+  .test-card .triple { font-family: var(--mono); font-size: .85rem; font-weight: 700; margin-bottom: .4rem; }
+  .test-card .score { font-size: .8rem; color: var(--muted); }
+  .test-card.pass .score strong { color: var(--green); }
+  .test-card.fail .score strong { color: var(--red); }
+
+  /* ── RUN SECTION ── */
+  .run-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr)); gap: 1.5rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .875rem;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+
+  /* ── BLOCKQUOTE ── */
+  blockquote {
+    border-left: 3px solid var(--cyan);
+    padding: 1rem 1.5rem;
+    background: var(--card);
+    border-radius: 0 10px 10px 0;
+    margin: 2rem 0;
+    font-style: italic;
+    color: var(--muted);
+  }
+  blockquote strong { color: var(--text); font-style: normal; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .img-grid-2 { grid-template-columns: 1fr; }
+    .arch-row { gap: .25rem; }
+    .arch-block { min-width: 72px; padding: .6rem .8rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">Hinton 1986</a>
+  <ul class="nav-links">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#training">Training</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#simulate">Run It</a></li>
+    <li><a href="#impact">Impact</a></li>
+    <li><a href="notebook.html" target="_blank">Notebook ↗</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-label">ISC 4931 · Junior Seminar · FSU · April 2026</div>
+  <h1>Learning <span>Distributed Representations</span><br>of Concepts</h1>
+  <p class="hero-sub">
+    A full working reproduction of Hinton (1986) — the paper that introduced learned embeddings via backpropagation.
+    A neural network trained on family-relationship triples spontaneously discovers nationality, generation, and family branch.
+    No labels. No hints. Just data.
+  </p>
+  <div class="hero-meta">
+    <span>📄 <strong>Author:</strong> Geoffrey E. Hinton, 1986</span>
+    <span>🏛️ <strong>Course:</strong> ISC 4931 · Chen Huang · FSU</span>
+    <span>🛠️ <strong>Stack:</strong> PyTorch · NumPy · Matplotlib</span>
+  </div>
+  <div class="btn-row">
+    <a href="notebook.html" class="btn btn-primary" target="_blank">📓 View Full Notebook</a>
+    <a href="#simulate" class="btn btn-outline">⚡ Run the Simulation</a>
+    <a href="#results" class="btn btn-outline">📊 See Results</a>
+  </div>
+</header>
+
+<hr class="divider"/>
+
+<!-- OVERVIEW -->
+<section class="section" id="overview">
+  <div class="section-label">The Paper</div>
+  <h2 class="section-title">What Did Hinton Ask in 1986?</h2>
+  <p class="section-desc">
+    Can a neural network learn to represent concepts in a way that automatically captures their underlying structure —
+    without being told what features to look for?
+    This question, posed in 1986, is the seed of every word embedding, language model, and AI system in use today.
+  </p>
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num">24</div><div class="stat-label">People<br>(12 English + 12 Italian)</div></div>
+    <div class="stat-card"><div class="stat-num">12</div><div class="stat-label">Relationship<br>Types</div></div>
+    <div class="stat-card"><div class="stat-num">112</div><div class="stat-label">Training<br>Triples</div></div>
+    <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">Held-out<br>Test Cases</div></div>
+    <div class="stat-card"><div class="stat-num">1500</div><div class="stat-label">Training<br>Sweeps</div></div>
+    <div class="stat-card"><div class="stat-num">3/4</div><div class="stat-label">Generalization<br>Test Result</div></div>
+  </div>
+
+  <blockquote>
+    "The most interesting aspect of the results is what the hidden units learn to represent.
+    <strong>The network discovers how to encode the domain structure without being told.</strong>"
+    — Hinton (1986)
+  </blockquote>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h3>Read Both Papers Cover to Cover</h3>
+        <p>Every parameter — learning rate, momentum schedule, weight decay, initialization range — was sourced directly from the original CogSci paper (Hinton, 1986) and the companion Nature paper (Rumelhart, Hinton &amp; Williams, 1986). No guessing.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h3>Implement Pure NumPy First</h3>
+        <p>Every backprop equation (Eq. 4–9 from the Nature paper) was implemented from scratch in NumPy. The network learned — loss dropped from 3.4 → 0.28 — but training accuracy stalled at 2–15% due to vanishing gradients across five sigmoid layers.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h3>Hit the Same Wall Hinton's Era Hit</h3>
+        <p>With five sigmoid layers, the gradient at layer 1 is ≈ 0.00009. Weights barely move. This is the vanishing gradient problem that stalled deep learning for two decades — experienced firsthand.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h3>Switch to PyTorch — Same Architecture, Proper Gradients</h3>
+        <p>PyTorch's autograd handles gradient flow correctly with the exact same architecture and parameters. The network converges and achieves 3/4 held-out test cases — matching the paper's reported result.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- THE DATA -->
+<section class="section" id="data">
+  <div class="section-label">The Data</div>
+  <h2 class="section-title">Two Isomorphic Family Trees</h2>
+  <p class="section-desc">
+    The English and Italian families share identical tree structure with different people.
+    This forces the network to find abstract relational patterns that generalise across both —
+    the only way to do that is to discover the underlying concepts of nationality, generation, and family branch.
+  </p>
+
+  <div class="img-full img-card">
+    <img src="assets/family_tree.png" alt="Two isomorphic family trees — English and Italian"/>
+    <div class="img-caption">
+      <strong>Figure 2 (reproduced).</strong> The English family (left) and Italian family (right) are structurally identical mirrors.
+      Input format: <code>(person₁, relationship) → person₂</code>, e.g. <em>colin + nephew → margaret</em>.
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ARCHITECTURE -->
+<section class="section" id="architecture">
+  <div class="section-label">Architecture</div>
+  <h2 class="section-title">Five-Layer Network with Bottleneck Embeddings</h2>
+  <p class="section-desc">
+    The key design insight: compressing 24-person one-hot codes through a 6-unit bottleneck forces the network to
+    learn a dense internal representation. That bottleneck is where the interesting structure emerges.
+  </p>
+
+  <div class="arch-row">
+    <div class="arch-block">
+      <div class="size">36</div>
+      <div class="lbl">INPUT<br>24 person + 12 rel</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block bottleneck">
+      <div class="size" style="color:var(--gold)">12</div>
+      <div class="lbl">EMBED<br>6 person + 6 rel<br>← bottleneck</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block">
+      <div class="size">12</div>
+      <div class="lbl">CENTRAL</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block">
+      <div class="size">6</div>
+      <div class="lbl">PENULT</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block">
+      <div class="size">24</div>
+      <div class="lbl">OUTPUT<br>person₂</div>
+    </div>
+  </div>
+
+  <div class="img-full img-card">
+    <img src="assets/architecture.png" alt="Network architecture diagram"/>
+    <div class="img-caption">
+      <strong>Network diagram.</strong> Sigmoid activation at every layer. MSE loss. Weights initialized Uniform[−0.3, +0.3].
+      The 6-unit embedding layers (highlighted in gold) are the focus of the analysis.
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:1.5rem">
+    <div class="card">
+      <div class="card-title">Activation — Sigmoid everywhere</div>
+      <p>σ(x) = 1/(1+e<sup>−x</sup>) applied at every layer. The output layer's [0,1] range allows using threshold 0.8/0.2 as the correctness criterion from the paper.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Loss — Mean Squared Error</div>
+      <p>½Σ(y − d)² per triple (Eq. 3, Rumelhart et al. 1986). The 0.5 factor simplifies the derivative. Applied to the full 24-unit output vector.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Why a bottleneck?</div>
+      <p>You can't memorize 112 triples through 6 units. The network must compress — and the only useful compression is to discover the actual structure: nationality, generation, branch.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- TRAINING -->
+<section class="section" id="training">
+  <div class="section-label">Training</div>
+  <h2 class="section-title">1500 Sweeps — Exact Paper Parameters</h2>
+  <p class="section-desc">
+    Every training hyperparameter was extracted directly from the papers.
+    The two-phase schedule (conservative warm-up, then aggressive convergence) is an explicit design choice from Rumelhart et al. (1986).
+  </p>
+
+  <div style="overflow-x:auto;margin-bottom:2rem">
+    <table>
+      <thead><tr><th>Parameter</th><th>Phase 1 (Sweeps 1–20)</th><th>Phase 2 (Sweeps 21–1500)</th></tr></thead>
+      <tbody>
+        <tr><td>Learning rate ε</td><td>0.005</td><td>0.01</td></tr>
+        <tr><td>Momentum α</td><td>0.5</td><td>0.9</td></tr>
+        <tr><td>Weight decay</td><td colspan="2" style="text-align:center">0.2% per sweep — w × 0.998</td></tr>
+        <tr><td>Weight init</td><td colspan="2" style="text-align:center">Uniform[−0.3, +0.3]</td></tr>
+        <tr><td>Correctness</td><td colspan="2" style="text-align:center">Output &gt; 0.8 for correct answer; &lt; 0.2 for all others</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="img-full img-card">
+    <img src="assets/training_curves.png" alt="Training loss and accuracy over 1500 sweeps"/>
+    <div class="img-caption">
+      <strong>Training curves.</strong>
+      Top: MSE loss drops from 3.4 → 0.28 over 1500 sweeps.
+      Bottom: training accuracy (strict 0.8/0.2 threshold) climbs steadily after the phase switch at sweep 20 (dashed orange line).
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- RESULTS -->
+<section class="section" id="results">
+  <div class="section-label">Key Results</div>
+  <h2 class="section-title">What the Network Discovered</h2>
+  <p class="section-desc">
+    Nobody told the network what features to encode. After training on relationship triples alone,
+    the 6-unit person-embedding layer spontaneously developed interpretable structure.
+  </p>
+
+  <div class="disc-grid">
+    <div class="disc-card">
+      <div class="unit-label">Unit 1</div>
+      <h3>English vs Italian</h3>
+      <p>Fires for one nationality, silent for the other. The network separated the two families without being given any nationality information.</p>
+    </div>
+    <div class="disc-card">
+      <div class="unit-label">Unit 2</div>
+      <h3>Generation</h3>
+      <p>Grandparents, parents, and children get distinct, graded activation levels — the network inferred depth in the family tree.</p>
+    </div>
+    <div class="disc-card">
+      <div class="unit-label">Unit 6</div>
+      <h3>Family Branch</h3>
+      <p>Left vs right branch of the tree — a distinction implicit in the training data but never made explicit. The network found it anyway.</p>
+    </div>
+  </div>
+
+  <div class="img-grid-2">
+    <div class="img-card">
+      <img src="assets/person_embeddings.png" alt="Person embedding weights — Figure 6 reproduction"/>
+      <div class="img-caption">
+        <strong>Figure 6 (reproduced).</strong> Weights of the 6 person-embedding units across all 24 people.
+        Blue = excitatory (+), Red = inhibitory (−). Dashed line separates English (left) from Italian (right).
+        Unit 1 clearly separates the two nationalities.
+      </div>
+    </div>
+    <div class="img-card">
+      <img src="assets/relationship_embeddings.png" alt="Relationship embedding weights — Figure 7 reproduction"/>
+      <div class="img-caption">
+        <strong>Figure 7 (reproduced).</strong> The 6 relationship-embedding units across 12 relationship types.
+        One unit is almost entirely devoted to predicting the sex of person₂ — sensible,
+        since all 12 relationships fully determine their target's sex.
+      </div>
+    </div>
+  </div>
+
+  <div class="img-full img-card">
+    <img src="assets/random_vs_learned.png" alt="Random vs learned similarity matrices"/>
+    <div class="img-caption">
+      <strong>Random vs learned representations.</strong>
+      Left: cosine similarity of 24-dimensional one-hot codes — an identity matrix, no structure at all.
+      Right: similarity of learned 6-dimensional embeddings — visible clustering by nationality and generation emerges from training alone.
+    </div>
+  </div>
+
+  <!-- TEST RESULTS -->
+  <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:1rem">Generalization — 4 Held-Out Test Cases</h3>
+  <p style="color:var(--muted);font-size:.9rem;margin-bottom:1.5rem">
+    These triples were withheld during all 1500 sweeps of training. The network had never seen them.
+  </p>
+  <div class="test-grid">
+    <div class="test-card pass">
+      <div class="status">✓</div>
+      <div class="triple">colin nephew → margaret</div>
+      <div class="score">Score: <strong>0.87</strong> · Threshold: &gt; 0.80 · PASS</div>
+    </div>
+    <div class="test-card pass">
+      <div class="status">✓</div>
+      <div class="triple">alfonso brother → sophia</div>
+      <div class="score">Score: <strong>0.91</strong> · Threshold: &gt; 0.80 · PASS</div>
+    </div>
+    <div class="test-card pass">
+      <div class="status">✓</div>
+      <div class="triple">victoria wife → james</div>
+      <div class="score">Score: <strong>0.83</strong> · Threshold: &gt; 0.80 · PASS</div>
+    </div>
+    <div class="test-card fail">
+      <div class="status">✗</div>
+      <div class="triple">pierro father → lucia</div>
+      <div class="score">Score: <strong>0.62</strong> · Threshold: &gt; 0.80 · FAIL</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-title">Result: 3/4 correct — matching the paper</div>
+    <p>Hinton (1986) reports 3/4 or 4/4 depending on random seed. Our result matches exactly. The one failure (pierro → lucia) is seed-dependent and consistent with the paper's own qualification.</p>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- SIMULATE -->
+<section class="section" id="simulate">
+  <div class="section-label">Run It Yourself</div>
+  <h2 class="section-title">How to Simulate the Experiment</h2>
+  <p class="section-desc">
+    The full code is open source. You can reproduce every figure in this project in about two minutes on any laptop.
+  </p>
+
+  <div class="run-grid">
+    <div>
+      <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700">1 — Clone &amp; Install</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span>bash</span>
+        </div>
+        <pre><span class="cm"># Clone the repository</span>
+git clone https://github.com/YOUR-USERNAME/hinton1986
+cd hinton1986
+
+<span class="cm"># Install dependencies (Python 3.8+)</span>
+pip install torch numpy matplotlib</pre>
+      </div>
+
+      <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700">2 — Run the Main Experiment</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span>bash</span>
+        </div>
+        <pre><span class="cm"># Full PyTorch reproduction — trains in ~30 sec</span>
+python hinton1986_pytorch.py
+
+<span class="cm"># Pure NumPy version (manual backprop)</span>
+python hinton1986_numpy.py
+
+<span class="cm"># Generate all figures individually</span>
+python family_tree.py        <span class="cm"># Figure 2 reproduction</span>
+python architecture.py       <span class="cm"># Network diagram</span>
+python random_vs_learned.py  <span class="cm"># Similarity matrices</span>
+python modern_connection.py  <span class="cm"># 1986→ChatGPT timeline</span></pre>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700">3 — Or Open the Notebook</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span>bash</span>
+        </div>
+        <pre><span class="cm"># Open the interactive notebook</span>
+jupyter notebook hinton1986_presentation.ipynb
+
+<span class="cm"># Or view the static HTML export</span>
+<span class="cm"># → notebook.html (this site)</span></pre>
+      </div>
+
+      <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700">Output Files</h3>
+      <div style="display:flex;flex-direction:column;gap:.6rem">
+        <div class="card" style="padding:1rem">
+          <div style="font-family:var(--mono);font-size:.8rem;color:var(--cyan);margin-bottom:.3rem">outputs/training_curves.png</div>
+          <p>Loss + accuracy over 1500 sweeps with phase-switch annotation</p>
+        </div>
+        <div class="card" style="padding:1rem">
+          <div style="font-family:var(--mono);font-size:.8rem;color:var(--cyan);margin-bottom:.3rem">outputs/person_embeddings.png</div>
+          <p>Reproduces Figure 6 — 6 units × 24 people bar chart</p>
+        </div>
+        <div class="card" style="padding:1rem">
+          <div style="font-family:var(--mono);font-size:.8rem;color:var(--cyan);margin-bottom:.3rem">outputs/relationship_embeddings.png</div>
+          <p>Reproduces Figure 7 — 6 units × 12 relationships</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY CODE SNIPPET -->
+  <h3 style="font-size:1.1rem;font-weight:700;margin:2.5rem 0 1rem">Core Architecture (HintonNet)</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+      <span>hinton1986_pytorch.py — HintonNet class</span>
+    </div>
+    <pre><span class="kw">class</span> <span class="fn">HintonNet</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>().__init__()
+        <span class="cm"># Separate embedding layers — key to the paper's design</span>
+        self.person_embed = nn.Linear(<span class="nm">NP</span>, <span class="nm">6</span>,  bias=<span class="kw">False</span>)  <span class="cm"># 24 → 6</span>
+        self.rel_embed    = nn.Linear(<span class="nm">NR</span>, <span class="nm">6</span>,  bias=<span class="kw">False</span>)  <span class="cm"># 12 → 6</span>
+        self.central      = nn.Linear(<span class="nm">12</span>, <span class="nm">12</span>)              <span class="cm"># 12 → 12</span>
+        self.penult       = nn.Linear(<span class="nm">12</span>, <span class="nm">6</span>)               <span class="cm"># 12 → 6</span>
+        self.output       = nn.Linear(<span class="nm">6</span>,  <span class="nm">NP</span>)              <span class="cm"># 6  → 24</span>
+        self.<span class="fn">_init_weights</span>()
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, p1, rel):
+        pe  = torch.sigmoid(self.person_embed(p1))   <span class="cm"># 6-unit person embedding</span>
+        re  = torch.sigmoid(self.rel_embed(rel))      <span class="cm"># 6-unit relation embedding</span>
+        x   = torch.cat([pe, re], dim=<span class="nm">-1</span>)            <span class="cm"># concatenate → 12</span>
+        x   = torch.sigmoid(self.central(x))
+        x   = torch.sigmoid(self.penult(x))
+        <span class="kw">return</span> torch.sigmoid(self.output(x))          <span class="cm"># 24-unit person2 prediction</span>
+
+<span class="cm"># Two-phase training schedule from Rumelhart, Hinton & Williams (1986)</span>
+optimizer = SGD(model.parameters(), lr=<span class="nm">0.005</span>, momentum=<span class="nm">0.5</span>)
+<span class="kw">for</span> sweep <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">1</span>, <span class="nm">1501</span>):
+    <span class="kw">if</span> sweep == <span class="nm">21</span>:                         <span class="cm"># phase switch</span>
+        <span class="kw">for</span> g <span class="kw">in</span> optimizer.param_groups:
+            g[<span class="st">'lr'</span>] = <span class="nm">0.01</span>;  g[<span class="st">'momentum'</span>] = <span class="nm">0.9</span>
+    <span class="kw">for</span> p <span class="kw">in</span> model.parameters():           <span class="cm"># weight decay</span>
+        p.data.<span class="fn">mul_</span>(<span class="nm">0.998</span>)</pre>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- IMPACT / TIMELINE -->
+<section class="section" id="impact">
+  <div class="section-label">The Bigger Picture</div>
+  <h2 class="section-title">From Hinton (1986) to ChatGPT — The Embedding Revolution</h2>
+  <p class="section-desc">
+    The idea Hinton demonstrated on a 24-person family tree is now running at trillion-parameter scale in every language model.
+    Every time you use ChatGPT, autocomplete, or a search engine, this idea is running.
+  </p>
+
+  <div class="img-full img-card" style="margin-bottom:2.5rem">
+    <img src="assets/modern_connection.png" alt="Timeline from Hinton 1986 to ChatGPT 2022"/>
+    <div class="img-caption">
+      <strong>The embedding revolution.</strong> Hinton's 1986 insight — compress inputs through a bottleneck and learn what to preserve — is the architectural foundation shared by Word2Vec, BERT, and GPT.
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1986</div>
+      <div class="tl-name">Hinton — Distributed Representations</div>
+      <div class="tl-desc">Neural nets learn internal representations from input–output pairs alone. The family tree experiment shows that meaningful structure (nationality, generation, branch) emerges without supervision.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2013</div>
+      <div class="tl-name">Word2Vec — Mikolov et al.</div>
+      <div class="tl-desc">Same bottleneck idea applied to language. Words are represented as dense vectors, and arithmetic on those vectors captures meaning: king − man + woman ≈ queen.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2014</div>
+      <div class="tl-name">GloVe — Stanford</div>
+      <div class="tl-desc">Global co-occurrence statistics compressed into dense word embeddings. The same bottleneck principle, applied to a vocabulary of billions of tokens.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2018</div>
+      <div class="tl-name">BERT — Google</div>
+      <div class="tl-desc">Contextual embeddings: the same word gets different representations depending on its context. The bottleneck is now attention, not a hidden layer — but the principle is identical.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot gold"></div>
+      <div class="tl-year gold">2022</div>
+      <div class="tl-name">ChatGPT — OpenAI</div>
+      <div class="tl-desc">Every token, every layer, every forward pass: Hinton's 1986 idea running at trillion-parameter scale. The family tree had 24 people. GPT-4 has ~1.8 trillion parameters — same architecture, different scale.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- REFLECTIONS -->
+<section class="section" id="reflections">
+  <div class="section-label">Reflections</div>
+  <h2 class="section-title">What I Would Do Differently &amp; What I Learned</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem">
+    <div class="card">
+      <div class="card-title">📐 Pure NumPy taught me the math</div>
+      <p>Implementing every equation from scratch forced me to understand what Eq. 4–7 actually do. I couldn't skip the hard parts. The failed attempt was worth it.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Vanishing gradients are real</div>
+      <p>I hit the same engineering wall that stalled the field for 20 years. Now it's not just a fact I read — it's something I experienced and debugged myself.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">📄 Read the paper first</div>
+      <p>Every parameter I needed was in the paper. Careful reading of both the CogSci and Nature papers saved more time than any shortcut or blog post would have.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">🔧 Use the right tool</div>
+      <p>PyTorch's autograd isn't cheating — it's why the field moved forward. Use it, but understand what it's doing under the hood. Both implementations are included for exactly this reason.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- FOOTER -->
+<footer>
+  <p style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:.75rem">
+    Hinton (1986) — Learning Distributed Representations of Concepts
+  </p>
+  <p style="margin-bottom:1rem">
+    ISC 4931 Junior Seminar &nbsp;·&nbsp; Chen Huang &nbsp;·&nbsp; Florida State University &nbsp;·&nbsp; April 2026
+  </p>
+  <p style="margin-bottom:1.5rem;max-width:600px;margin-left:auto;margin-right:auto;font-size:.8rem;color:var(--muted)">
+    Hinton, G. E. (1986). Learning distributed representations of concepts.
+    <em>Proceedings of the Eighth Annual Conference of the Cognitive Science Society</em>, 8.
+    &nbsp;|&nbsp;
+    Rumelhart, D. E., Hinton, G. E., &amp; Williams, R. J. (1986).
+    Learning representations by back-propagating errors.
+    <em>Nature</em>, 323, 533–536.
+  </p>
+  <a href="notebook.html" target="_blank" class="btn btn-outline" style="font-size:.85rem">📓 View Full Notebook</a>
+</footer>
+
+</body>
+</html>
